@@ -2,7 +2,7 @@
 (function(){
   var root=document.documentElement,KEY='lowlag',on=false;
   try{var s=localStorage.getItem(KEY);
-    on=s!==null?s==='1':(navigator.deviceMemory||8)<=3;}catch(e){}
+    on=s!==null?s==='1':matchMedia('(pointer:coarse)').matches;}catch(e){}
 
   /* 1. Canvas vẽ ở độ phân giải thấp hơn */
   var d=Object.getOwnPropertyDescriptor(window,'devicePixelRatio'),real=window.devicePixelRatio||1;
@@ -15,6 +15,20 @@
   if(sb&&sb.set)Object.defineProperty(P,'shadowBlur',{configurable:true,get:sb.get,
     set:function(v){sb.set.call(this,on?0:v);}});
 
+  /* Giới hạn 30 khung hình/giây, giữ cancelAnimationFrame hoạt động */
+  var raf=window.requestAnimationFrame.bind(window),caf=window.cancelAnimationFrame.bind(window),
+      ids={},n=0,cur=-1,last=0,ok=true;
+  window.requestAnimationFrame=function(cb){
+    var id=++n;
+    ids[id]=raf(function step(t){
+      if(t!==cur){cur=t;ok=!on||t-last>=30;if(ok)last=t;}
+      if(!ok){ids[id]=raf(step);return;}
+      delete ids[id];cb(t);
+    });
+    return id;
+  };
+  window.cancelAnimationFrame=function(id){if(id in ids){caf(ids[id]);delete ids[id];}};
+
   /* 3. Tắt hiệu ứng CSS nặng */
   var css=document.createElement('style');
   css.textContent=
@@ -24,14 +38,21 @@
     'html.lite .big.bd .ly.f .col span,html.lite .tl.tin .pc,html.lite .tl.tin .pci img,html.lite .tl.tin .pci::before,'+
     'html.lite .fin.on .fin-bg img,html.lite .card-quan-trong .hfr::before,html.lite .card-quan-trong .hfr::after,'+
     'html.lite .fs-c .fc-ring,html.lite .mt-dm .r2,html.lite .rb,html.lite .mvi.on::before{animation:none!important}'+
-    '#llbtn{position:fixed;left:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:2147483647;'+
-    'padding:7px 11px;border-radius:99px;border:1px solid #fff5;background:#000a;color:#fff;font:600 12px system-ui,sans-serif;cursor:pointer}';
+    'html.lite *,html.lite *::before,html.lite *::after{filter:none!important}'+
+    'html.lite .grain,html.lite .gridbg,html.lite .blk .ly:not(.f){display:none!important}'+
+    'html.lite .blk{transform:none!important;transform-style:flat!important}'+
+    'html.lite .flame,html.lite .hrt .hgrp,html.lite .hrt svg,html.lite .sp,html.lite .trk{animation:none!important}'+
+    '#llbtn{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:2147483647;'+
+    'width:42px;height:42px;padding:0;display:grid;place-items:center;border-radius:50%;border:1px solid #fff5;background:#000a;color:#fff;cursor:pointer}'+
+    'html.lite #llbtn{background:#ffd43b;color:#111}';
   document.head.appendChild(css);
   root.classList.toggle('lite',on);
 
   document.addEventListener('DOMContentLoaded',function(){
     var b=document.createElement('button');b.id='llbtn';b.type='button';
-    function label(){b.textContent=on?'⚡ Giảm lag: Bật':'⚡ Giảm lag: Tắt';b.setAttribute('aria-pressed',on);}
+    b.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 10-13h-7z"/></svg>';
+    b.setAttribute('aria-label','Chế độ giảm lag');
+    function label(){b.setAttribute('aria-pressed',on);}
     b.onclick=function(e){
       e.stopPropagation();on=!on;root.classList.toggle('lite',on);label();
       try{localStorage.setItem(KEY,on?'1':'0');}catch(x){}
