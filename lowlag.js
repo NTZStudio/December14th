@@ -1,8 +1,8 @@
 /* Chế độ giảm lag: phải được nạp TRƯỚC các script khác */
 (function(){
-  var root=document.documentElement,KEY='lowlag',on=false;
-  try{var s=localStorage.getItem(KEY);
-    on=s!==null?s==='1':matchMedia('(pointer:coarse)').matches;}catch(e){}
+  var root=document.documentElement,
+      full=/[?&]full\b/.test(location.search),
+      on=matchMedia('(pointer:coarse)').matches; /* điện thoại: bật, máy tính: tắt */
 
   /* 1. Canvas vẽ ở độ phân giải thấp hơn */
   var d=Object.getOwnPropertyDescriptor(window,'devicePixelRatio'),real=window.devicePixelRatio||1;
@@ -48,16 +48,24 @@
   document.head.appendChild(css);
   root.classList.toggle('lite',on);
 
-  document.addEventListener('DOMContentLoaded',function(){
-    var b=document.createElement('button');b.id='llbtn';b.type='button';
-    b.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 10-13h-7z"/></svg>';
-    b.setAttribute('aria-label','Chế độ giảm lag');
-    function label(){b.setAttribute('aria-pressed',on);}
-    b.onclick=function(e){
-      e.stopPropagation();on=!on;root.classList.toggle('lite',on);label();
-      try{localStorage.setItem(KEY,on?'1':'0');}catch(x){}
-      dispatchEvent(new Event('resize'));
-    };
-    label();document.body.appendChild(b);
+  var btn=null;
+  function set(v){
+    on=v;root.classList.toggle('lite',on);
+    if(btn)btn.setAttribute('aria-pressed',on);
+    dispatchEvent(new Event('resize'));
+  }
+
+  /* Máy tính: Alt + W để bật/tắt (Ctrl + W bị trình duyệt giữ để đóng tab) */
+  addEventListener('keydown',function(e){
+    if(e.altKey&&!e.ctrlKey&&!e.metaKey&&!e.repeat&&e.code==='KeyW'){e.preventDefault();set(!on);}
+  },true);
+
+  /* Nút chỉ hiện khi vào địa chỉ .../full */
+  if(full)document.addEventListener('DOMContentLoaded',function(){
+    btn=document.createElement('button');btn.id='llbtn';btn.type='button';
+    btn.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 10-13h-7z"/></svg>';
+    btn.setAttribute('aria-label','Chế độ giảm lag');btn.setAttribute('aria-pressed',on);
+    btn.onclick=function(e){e.stopPropagation();set(!on);};
+    document.body.appendChild(btn);
   });
 })();
