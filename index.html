@@ -934,7 +934,8 @@
     }
     return r;
   }
-  function apLbl(on){var t=on?'❚❚ Dừng':'▶ Phát trang',p2=$('play2');$('play').textContent=t;if(p2){p2.textContent=t;p2.classList.toggle('on',on)}}
+  var apB1=$('play'),apB2=$('play2');/* giữ tham chiếu: khung debug có thể bị gỡ khỏi trang khi không ở chế độ debug */
+  function apLbl(on){var t=on?'❚❚ Dừng':'▶ Phát trang';if(apB1)apB1.textContent=t;if(apB2){apB2.textContent=t;apB2.classList.toggle('on',on)}}
   function apStop(){if(!ap.on)return;ap.on=false;document.documentElement.classList.remove('ap-on');apLbl(false)}
   function apStep(now){
     if(!ap.on)return;
@@ -966,15 +967,16 @@
     if(y1>=mx-1){apStop();return}
     requestAnimationFrame(apStep);
   }
-  $('play').addEventListener('click',function(){
+  function apToggle(){
     if(ap.on){apStop();return}
     ap.stops=apStops();ap.pos=scrollY;ap.si=0;
     while(ap.stops[ap.si]&&ap.stops[ap.si].y<=ap.pos+2)ap.si++;
     ap.on=true;ap.hold=0;ap.run=0;ap.sm=null;ap.fh=0;ap.t=performance.now();document.documentElement.classList.add('ap-on');apLbl(true);
     requestAnimationFrame(apStep);
-  });
-  if($('play2'))$('play2').addEventListener('click',function(){$('play').click()});
-  addEventListener('mousedown',function(e){var t=e.target;if(t===$('play')||t===$('play2'))return;
+  }
+  if(apB1)apB1.addEventListener('click',apToggle);
+  if(apB2)apB2.addEventListener('click',apToggle);
+  addEventListener('mousedown',function(e){var t=e.target;if(t===apB1||t===apB2)return;
     /* bấm vào thẻ / ảnh / nút / âm thanh / ảnh lớn thì KHÔNG mất trạng thái phát trang; bấm chỗ trống khác mới dừng */
     if(t&&t.closest&&t.closest('#fin,#dr,#bs .mt,#ws,#lb,button,a,input'))return;
     apStop()});
