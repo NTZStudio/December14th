@@ -48,11 +48,32 @@
   document.head.appendChild(css);
   root.classList.toggle('lite',on);
 
+  /* Âm thanh: khi giảm lag dùng bản trong assets/lite (nhạc nền nhỏ, tiếng meow và giọng hát to hơn).
+     Đổi file thay vì chỉnh volume vì iPhone không cho web chỉnh âm lượng. */
+  var M=window.HTMLMediaElement&&HTMLMediaElement.prototype,play0=M&&M.play,used=[],
+      RE=/assets\/(?:lite|musics|voices)\/(tonghop|meow|dotoi|doi|gianluon|happybirthday|emdungkhoc|phepmau)\.mp3$/;
+  function swap(a){
+    var src=a.getAttribute('src')||'',m=src.match(RE);if(!m)return false;
+    var dir=on?'lite':(m[1]==='tonghop'?'musics':'voices'),next=src.replace(RE,'assets/'+dir+'/'+m[1]+'.mp3');
+    if(next===src)return false;
+    var t=a.currentTime;a.src=next;
+    if(t)a.addEventListener('loadedmetadata',function(){a.currentTime=t;},{once:true});
+    return true;
+  }
+  if(M)M.play=function(){
+    if(used.indexOf(this)<0)used.push(this);
+    swap(this);return play0.apply(this,arguments);
+  };
+
   var btn=null;
   function set(v){
     on=v;root.classList.toggle('lite',on);
     if(btn)btn.setAttribute('aria-pressed',on);
     dispatchEvent(new Event('resize'));
+    used.forEach(function(a){
+      var playing=!a.paused;
+      if(swap(a)&&playing){var p=play0.call(a);if(p&&p.catch)p.catch(function(){});}
+    });
   }
 
   /* Máy tính: Alt + W để bật/tắt (Ctrl + W bị trình duyệt giữ để đóng tab) */
